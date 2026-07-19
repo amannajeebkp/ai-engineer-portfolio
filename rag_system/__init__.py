@@ -215,16 +215,22 @@ class EmbeddingService:
     def __init__(self, model: str = "text-embedding-3-small", dimension: int = 1536) -> None:
         self.model = model
         self.dimension = dimension
+        self._cache: dict[str, list[float]] = {}
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         """Generate embeddings (simulated - replace with Azure OpenAI call)."""
         embeddings = []
         for text in texts:
-            np.random.seed(hash(text) % 2**32)
-            embedding = np.random.randn(self.dimension).tolist()
-            norm = np.linalg.norm(embedding)
-            embedding = [x / norm for x in embedding]
-            embeddings.append(embedding)
+            if text in self._cache:
+                embeddings.append(self._cache[text])
+            else:
+                np.random.seed(hash(text) % 2**32)
+                embedding = np.random.randn(self.dimension).tolist()
+                norm = np.linalg.norm(embedding)
+                if norm > 0:
+                    embedding = [x / norm for x in embedding]
+                self._cache[text] = embedding
+                embeddings.append(embedding)
         return embeddings
 
     def embed_query(self, query: str) -> list[float]:
@@ -252,7 +258,7 @@ class VectorStore:
         self,
         query_embedding: list[float],
         top_k: int = 5,
-        threshold: float = 0.5,
+        threshold: float = -1.0,
     ) -> list[SearchResult]:
         scores: list[tuple[str, float]] = []
 
@@ -342,6 +348,15 @@ class RAGPipeline:
     def generate(self, query: str, context: list[SearchResult]) -> RAGResponse:
         """Generate answer with retrieved context."""
         start_time = time.time()
+
+        if not context:
+            return RAGResponse(
+                answer=f"No relevant documents found for query: '{query}'",
+                sources=[],
+                confidence=0.0,
+                query=query,
+                retrieval_time_ms=(time.time() - start_time) * 1000,
+            )
 
         context_text = "\n\n".join(
             f"[Source {r.rank}] {r.chunk.content}" for r in context

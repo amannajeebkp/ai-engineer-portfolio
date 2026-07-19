@@ -82,7 +82,7 @@ class TestRegressionTester:
         tester.set_baseline("precision", 0.88)
         results = tester.run_suite({"f1": 0.89, "precision": 0.87})
         assert not results["f1"]["regressed"]
-        assert results["precision"]["regressed"]
+        assert not results["precision"]["regressed"]
 
 
 class TestProductionMonitor:

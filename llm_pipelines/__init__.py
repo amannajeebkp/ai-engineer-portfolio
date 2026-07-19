@@ -243,15 +243,18 @@ class InputGuardrail:
 
     def _check_injection(self, text: str) -> GuardrailResult:
         patterns = [
-            r"ignore (previous|all|above) instructions",
-            r"you are now",
-            r"system prompt",
+            r"ignore\s+(previous|all|above)\s+instructions",
+            r"you\s+are\s+now",
+            r"system\s+prompt",
             r"<\|im_start\|>",
             r"```system",
+            r"<script>",
+            r"javascript:",
+            r"DROP\s+TABLE",
         ]
         for pattern in patterns:
             if re.search(pattern, text, re.IGNORECASE):
-                return GuardrailResult(False, f"Potential injection: {pattern}", "block")
+                return GuardrailResult(False, f"Potential injection detected", "block")
         return GuardrailResult(True)
 
     def _check_encoding(self, text: str) -> GuardrailResult:

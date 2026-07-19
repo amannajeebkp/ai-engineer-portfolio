@@ -356,10 +356,12 @@ def hitl_node(state: AgentState) -> dict[str, Any]:
     if not extraction:
         return {"hitl_decision": "rejected", "status": ProcessingStatus.FAILED}
 
-    decision = hitl_review.invoke(
-        str({"account_number": extraction.data.account_number, "amount": extraction.data.amount_digits}),
-        extraction.confidence,
-    )
+    if extraction.confidence >= 0.9:
+        decision = "approved"
+    elif extraction.confidence >= 0.7:
+        decision = "needs_minor_correction"
+    else:
+        decision = "needs_full_review"
 
     return {
         "hitl_decision": decision,
@@ -494,6 +496,9 @@ class InputGuardrail:
         r"<script>",
         r"javascript:",
         r"DROP TABLE",
+        r"ignore\s+(previous|all|above)\s+instructions",
+        r"you\s+are\s+now",
+        r"system\s+prompt",
     ]
 
     def check(self, input_text: str) -> tuple[bool, str]:
